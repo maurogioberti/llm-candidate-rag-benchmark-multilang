@@ -103,7 +103,7 @@ A FastAPI microservice that provides text embeddings using HuggingFace transform
 
 ### Prerequisites
 
-- Python 3.10 or newer. The project metadata declares `requires-python = ">=3.10"`.
+- Python 3.11 or newer. The project metadata declares `requires-python = ">=3.11"`.
 - .NET SDK 10.0 or newer, required only for the .NET API.
 - Docker Desktop, required for Qdrant and Ollama.
 - K6, required only for performance benchmarks.
@@ -124,7 +124,7 @@ cd llm-candidate-rag-benchmark-multilang
 
 #### 2. Install Homebrew Python
 
-macOS may include an older system Python, such as Python 3.9. That is fine as long as this project uses a Python virtual environment created with Python 3.10 or newer.
+macOS may include an older system Python, such as Python 3.9. That is fine as long as this project uses a Python virtual environment created with Python 3.11 or newer.
 
 Use an explicit Homebrew interpreter when creating the virtual environment:
 
@@ -199,7 +199,7 @@ brew install k6
 Use PowerShell from the repository root.
 
 ```powershell
-py -3.10 -m venv .venv
+py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 python --version
 where python

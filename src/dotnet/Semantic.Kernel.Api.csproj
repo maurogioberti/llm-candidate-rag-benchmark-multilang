@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+  <PackageReference Include="CommunityToolkit.VectorData.InMemory" Version="1.0.1" />
   <PackageReference Include="Microsoft.Extensions.AI" Version="11.0.1" />
   <PackageReference Include="Microsoft.SemanticKernel" Version="1.82.0" />
   <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />

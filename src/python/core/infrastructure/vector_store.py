@@ -89,7 +89,8 @@ class ChromaVectorStore:
 
 def chroma_from_documents(docs: List[Document], embeddings):
     persist_directory = str(BASE_VECTORS_DIR / CHROMA_SUBDIR)
-    return Chroma.from_documents(docs, embeddings, persist_directory=persist_directory)
+    ids = [str(index) for index in range(len(docs))]
+    return Chroma.from_documents(docs, embeddings, ids=ids, persist_directory=persist_directory)
 
 
 def chroma_persistent(embeddings):

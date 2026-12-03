@@ -132,7 +132,7 @@ class OllamaJudge(ScoringStrategy):
             payload = {
                 "model": self.model,
                 "prompt": prompt + "\n\nRespond ONLY with a valid JSON object.",
-                "temperature": self.temperature,
+                "options": {"temperature": self.temperature},
                 "stream": False,
             }
             

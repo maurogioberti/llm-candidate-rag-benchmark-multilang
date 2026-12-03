@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json;
 using Rag.Candidates.Core.Application.DTOs;
 using Rag.Candidates.Core.Domain.Entities;
 using Rag.Candidates.Core.Domain.Enums;
@@ -114,7 +116,7 @@ public sealed class MetadataFilterBuilder
         if (parsedQuery.MinYearsExperience.HasValue)
         {
             var candidateYears = candidate.Metadata.TryGetValue(_yearsExperienceField, out var yearsObj)
-                ? Convert.ToInt32(yearsObj)
+                ? ToYears(yearsObj)
                 : 0;
 
             if (candidateYears < parsedQuery.MinYearsExperience.Value)
@@ -124,6 +126,22 @@ public sealed class MetadataFilterBuilder
         }
 
         return true;
+    }
+
+    private static int ToYears(object? value)
+    {
+        return value switch
+        {
+            null => 0,
+            JsonElement { ValueKind: JsonValueKind.Number } element => (int)element.GetDouble(),
+            JsonElement => 0,
+            IConvertible convertible when double.TryParse(
+                convertible.ToString(CultureInfo.InvariantCulture),
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var years) => (int)years,
+            _ => 0
+        };
     }
 
     private bool MeetsSeniorityRequirement(string? candidateSeniorityStr, SeniorityLevel requiredSeniority)

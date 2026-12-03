@@ -6,7 +6,6 @@ from ....application.protocols.vector_store_protocol import VectorStore
 PROVIDER_NATIVE = "NATIVE"
 DEFAULT_K = 4
 DEFAULT_LIMIT = 6
-DEFAULT_QUERY = "search query"
 
 
 class ChromaVectorStore:
@@ -72,14 +71,9 @@ class ChromaVectorStore:
             self._ensure_vectorstore()
         
         try:
-            if hasattr(self._chroma_vectorstore, 'similarity_search_by_vector_with_score'):
-                results = self._chroma_vectorstore.similarity_search_by_vector_with_score(
-                    query_embedding, k=limit, filter=filter_metadata
-                )
-            else:
-                results = self._chroma_vectorstore.similarity_search_with_score(
-                    DEFAULT_QUERY, k=limit, filter=filter_metadata
-                )
+            results = self._chroma_vectorstore.similarity_search_by_vector_with_relevance_scores(
+                embedding=query_embedding, k=limit, filter=filter_metadata
+            )
         except Exception as e:
             results = []
         

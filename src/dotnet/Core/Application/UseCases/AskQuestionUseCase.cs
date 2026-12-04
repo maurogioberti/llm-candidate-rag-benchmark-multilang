@@ -106,7 +106,7 @@ public sealed class AskQuestionUseCase
         var systemPrompt = await GetSystemPrompt(ct);
         var humanPrompt = await GetHumanPrompt(context, request.Question, ct);
 
-        var chatContext = new ChatContext(systemPrompt, humanPrompt, context);
+        var chatContext = new ChatContext(systemPrompt, humanPrompt);
         var llmJustification = await _structuredLlmClient.GenerateStructuredAsync(chatContext, ct);
         
         var parsedResponse = BuildFinalResponse(llmJustification, rankedCandidates);

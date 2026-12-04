@@ -16,6 +16,7 @@ public sealed class ResourceLoader : IResourceLoader
 
     private const string JsonFileSearchPattern = "*.json";
     private const char NewLineChar = '\n';
+    private const string PromptLineEnding = "\n";
     private const string PromptFileNotFoundMessage = "Prompt file not found: {0}";
 
     public ResourceLoader(DataSettings dataSettings)
@@ -33,7 +34,8 @@ public sealed class ResourceLoader : IResourceLoader
             throw new FileNotFoundException(string.Format(PromptFileNotFoundMessage, promptsPath));
         }
 
-        return await File.ReadAllTextAsync(promptsPath, ct);
+        var prompt = await File.ReadAllTextAsync(promptsPath, ct);
+        return prompt.ReplaceLineEndings(PromptLineEnding);
     }
 
     public async Task<string[]> LoadCandidateRecordsAsync(CancellationToken ct = default)

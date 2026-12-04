@@ -93,8 +93,7 @@ class AskQuestionUseCase:
         
         chat_context = ChatContext(
             system_prompt=system_prompt,
-            user_message=human_prompt,
-            context=context
+            user_message=human_prompt
         )
         llm_justification = await self.structured_llm_client.generate_structured(chat_context)
         

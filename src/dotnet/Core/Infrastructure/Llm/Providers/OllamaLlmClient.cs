@@ -21,7 +21,8 @@ public sealed class OllamaLlmClient : BaseLlmClient
             messages = messages.Select(m => new { role = m.Role, content = m.Content }),
             options = new
             {
-                temperature = DefaultTemperature
+                temperature = DefaultTemperature,
+                num_ctx = Settings.Ollama?.NumCtx ?? OllamaSettings.DefaultNumCtx
             },
             stream = false
         };

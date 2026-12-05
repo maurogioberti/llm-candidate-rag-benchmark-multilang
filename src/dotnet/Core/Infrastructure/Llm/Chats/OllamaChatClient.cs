@@ -18,6 +18,8 @@ public sealed class OllamaChatClient(IHttpClientFactory httpFactory, LlmProvider
         PropertyNameCaseInsensitive = true
     };
 
+    private readonly int _numCtx = settings.Ollama?.NumCtx ?? OllamaSettings.DefaultNumCtx;
+
     protected override object BuildRequest(
         IEnumerable<ChatMessage> chatMessages,
         ChatOptions? options)
@@ -32,7 +34,8 @@ public sealed class OllamaChatClient(IHttpClientFactory httpFactory, LlmProvider
             }),
             options = new
             {
-                temperature = options?.Temperature ?? DefaultTemperature
+                temperature = options?.Temperature ?? DefaultTemperature,
+                num_ctx = _numCtx
             },
             stream = false
         };

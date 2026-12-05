@@ -20,6 +20,7 @@ llm_provider: # LLM Provider Configuration to use with both APIs
   model: "llama3:8b"   # OpenAI: gpt-4, gpt-3.5-turbo | Ollama: llama3:8b, gpt-oss, deepseek-r1:7b
   ollama:
     base_url: "http://localhost:11434"
+    num_ctx: 8192                 # context window in tokens for both APIs and the judge; Ollama silently truncates longer prompts
   openai: # Supported by both APIs. Prefer open models for local setup/benchmarking
     api_key: ""                   # prefer env var OPENAI_API_KEY
     base_url: ""                  # prefer env var OPENAI_BASE_URL

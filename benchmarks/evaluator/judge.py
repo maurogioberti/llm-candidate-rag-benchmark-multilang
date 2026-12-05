@@ -72,7 +72,8 @@ class JudgeEvaluator:
             openai_api_key=self.config.openai_api_key,
             openai_model=self.config.openai_model,
             ollama_host=self.config.ollama_host,
-            ollama_model=self.config.ollama_model
+            ollama_model=self.config.ollama_model,
+            ollama_num_ctx=self.config.ollama_num_ctx
         )
     
     def _setup_logging(self) -> None:

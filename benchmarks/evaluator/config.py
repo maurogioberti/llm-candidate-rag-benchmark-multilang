@@ -12,6 +12,7 @@ FILE_ENCODING = "utf-8"
 DEFAULT_DOTNET_URL = "http://localhost:5000"
 DEFAULT_PYTHON_PORT = 8000
 DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434"
+DEFAULT_OLLAMA_NUM_CTX = 8192
 DEFAULT_JUDGE_PROVIDER = "ollama"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 DEFAULT_JUDGE_RUNS = 3
@@ -49,7 +50,8 @@ class EvaluatorConfig:
     score_decimals: int = DEFAULT_SCORE_DECIMALS
     std_dev_decimals: int = DEFAULT_STD_DEV_DECIMALS
     agreement_decimals: int = DEFAULT_AGREEMENT_DECIMALS
-    
+    ollama_num_ctx: int = DEFAULT_OLLAMA_NUM_CTX
+
     @classmethod
     def from_yaml(cls, common_path: Path = CONFIG_COMMON_PATH, eval_path: Path = CONFIG_EVAL_PATH) -> "EvaluatorConfig":
         if not common_path.exists():
@@ -121,6 +123,7 @@ class EvaluatorConfig:
             openai_api_key=openai_cfg.get("api_key") or os.getenv("OPENAI_API_KEY"),
             ollama_host=ollama_cfg.get("base_url", DEFAULT_OLLAMA_BASE_URL),
             ollama_model=llm_provider_cfg.get("model", ""),
+            ollama_num_ctx=int(ollama_cfg.get("num_ctx", DEFAULT_OLLAMA_NUM_CTX)),
             judge_runs=judge_runs,
             temperature=temperature,
             tie_tolerance=tie_tolerance,

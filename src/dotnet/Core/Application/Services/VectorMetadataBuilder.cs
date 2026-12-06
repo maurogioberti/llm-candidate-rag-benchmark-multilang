@@ -1,10 +1,23 @@
 using Rag.Candidates.Core.Domain.Configuration;
 using Rag.Candidates.Core.Domain.Entities;
+using Rag.Candidates.Core.Domain.Enums;
 
 namespace Rag.Candidates.Core.Application.Services;
 
 public sealed class VectorMetadataBuilder
 {
+    private const double MinPreparedScore = 60;
+    private const string PrimarySkillsSeparator = ",";
+
+    private static readonly HashSet<SeniorityLevel> PreparedSeniorityLevels = new()
+    {
+        SeniorityLevel.Mid,
+        SeniorityLevel.Senior,
+        SeniorityLevel.Lead,
+        SeniorityLevel.Principal,
+        SeniorityLevel.Staff
+    };
+
     private readonly VectorMetadataConfig _config;
     private readonly PrimarySkillsExtractor _skillsExtractor;
 
@@ -25,7 +38,8 @@ public sealed class VectorMetadataBuilder
             [_config.FieldType] = _config.TypeCandidate,
             [_config.FieldCandidateId] = candidateId,
             [_config.FieldEnglishLevel] = englishLevel,
-            [_config.FieldEnglishLevelNum] = englishLevelNum
+            [_config.FieldEnglishLevelNum] = englishLevelNum,
+            [_config.FieldPrepared] = IsPrepared(candidate)
         };
         
         // Only set fullname if it exists and is not empty
@@ -45,8 +59,8 @@ public sealed class VectorMetadataBuilder
 
         if (candidate.GeneralInfo != null)
         {
-            if (candidate.GeneralInfo.SeniorityLevel != null)
-                metadata[_config.FieldSeniorityLevel] = candidate.GeneralInfo.SeniorityLevel;
+            if (candidate.GeneralInfo.SeniorityLevel.HasValue)
+                metadata[_config.FieldSeniorityLevel] = candidate.GeneralInfo.SeniorityLevel.Value.ToString();
 
             if (candidate.GeneralInfo.YearsExperience.HasValue)
                 metadata[_config.FieldYearsExperience] = candidate.GeneralInfo.YearsExperience.Value;
@@ -54,14 +68,22 @@ public sealed class VectorMetadataBuilder
             if (candidate.GeneralInfo.RelevantYears.HasValue)
                 metadata[_config.FieldRelevantYears] = candidate.GeneralInfo.RelevantYears.Value;
 
-            if (candidate.GeneralInfo.MainIndustry != null)
+            if (!string.IsNullOrEmpty(candidate.GeneralInfo.MainIndustry))
                 metadata[_config.FieldMainIndustry] = candidate.GeneralInfo.MainIndustry;
         }
 
         var primarySkills = _skillsExtractor.Extract(candidate);
-        if (primarySkills.Length > 0)
-            metadata[_config.FieldPrimarySkills] = primarySkills;
+        metadata[_config.FieldPrimarySkills] = string.Join(PrimarySkillsSeparator, primarySkills);
 
         return metadata;
+    }
+
+    private static bool IsPrepared(CandidateRecord candidate)
+    {
+        var hasPreparedScore = candidate.Scores?.GeneralScore >= MinPreparedScore;
+        var seniorityLevel = candidate.GeneralInfo?.SeniorityLevel;
+        var hasPreparedSeniority = seniorityLevel.HasValue && PreparedSeniorityLevels.Contains(seniorityLevel.Value);
+
+        return hasPreparedScore || hasPreparedSeniority;
     }
 }

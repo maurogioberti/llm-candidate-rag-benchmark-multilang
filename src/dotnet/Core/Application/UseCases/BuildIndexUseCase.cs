@@ -2,6 +2,8 @@ using Rag.Candidates.Core.Application.DTOs;
 using Rag.Candidates.Core.Application.Interfaces;
 using Rag.Candidates.Core.Application.Services;
 using Rag.Candidates.Core.Domain.Configuration;
+using Rag.Candidates.Core.Domain.Entities;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace Rag.Candidates.Core.Application.UseCases;
@@ -21,12 +23,18 @@ public sealed class BuildIndexUseCase
     private readonly RecursiveTextSplitter _textSplitter = new(ChunkSize, ChunkOverlap);
 
     private const string LlmPrefix = "[LLMInstruction]";
-    private const string ProviderSemanticKernel = "Semantic Kernel";
-    private const string PreparedKey = "prepared";
     private const string RowIdKey = "_row_id";
-    private const string InstructionPairType = "instruction_pair";
+    private const string UnknownValue = "unknown";
+    private const string CandidateLoadErrorMessage = "Error loading candidate (schema validation failed): {0}";
     private const int ChunkSize = 600;
     private const int ChunkOverlap = 60;
+
+    private static readonly JsonSerializerOptions InstructionJsonOptions = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
+    private readonly string _provider;
 
     public BuildIndexUseCase(
         IEmbeddingsClient embeddingsClient,
@@ -44,6 +52,7 @@ public sealed class BuildIndexUseCase
         _candidateFactory = candidateFactory;
         _instructionPairsService = instructionPairsService;
         _collection = vectorSettings.CollectionName;
+        _provider = vectorSettings.Type.ToUpperInvariant();
         
         _metadataConfig = VectorMetadataConfig.Default;
         _metadataBuilder = new VectorMetadataBuilder(_metadataConfig);
@@ -52,60 +61,69 @@ public sealed class BuildIndexUseCase
 
     public async Task<IndexInfo> ExecuteAsync(CancellationToken ct = default)
     {
-        await _vectorStore.EnsureCollectionAsync(_collection, ct);
+        await _vectorStore.RecreateCollectionAsync(_collection, ct);
 
         var documents = new List<string>();
         var metadata = new List<Dictionary<string, object>>();
+        var candidateCount = 0;
 
         // Load candidates
         var candidateRecords = await _resourceLoader.LoadCandidateRecordsAsync(ct);
         foreach (var candidateJson in candidateRecords)
         {
+            Candidate candidate;
             try
             {
-                var tempCandidate = _candidateFactory.FromJson(candidateJson);
-                var candidateId = tempCandidate.GeneralInfo?.CandidateId ?? "unknown";
-                
-                var candidate = _candidateFactory.FromJsonToCandidate(candidateJson, candidateId);
-                var textBlocks = candidate.ToTextBlocks();
+                var candidateRecord = _candidateFactory.FromJson(candidateJson);
+                var candidateId = candidateRecord.GeneralInfo?.CandidateId ?? UnknownValue;
 
-                var enrichedMetadata = _metadataBuilder.BuildCandidateMetadata(
-                    candidate: candidate.CandidateRecord,
-                    candidateId: candidate.CandidateId,
-                    englishLevel: candidate.GeneralInfo?.EnglishLevel ?? "unknown",
-                    englishLevelNum: EnglishLevelToNum(candidate.GeneralInfo?.EnglishLevel)
-                );
-                
-                enrichedMetadata[PreparedKey] = candidate.Prepared;
-
-                foreach (var block in textBlocks)
-                {
-                    AddChunks(documents, metadata, block, enrichedMetadata);
-                }
-                
-                var skillDocuments = _skillDocumentBuilder.BuildSkillDocuments(
-                    candidate: candidate.CandidateRecord,
-                    candidateId: candidate.CandidateId,
-                    seniorityLevel: candidate.GeneralInfo?.SeniorityLevel?.ToString() ?? "unknown",
-                    yearsExperience: candidate.GeneralInfo?.YearsExperience ?? 0
-                );
-                
-                foreach (var (content, skillMetadata) in skillDocuments)
-                {
-                    AddChunks(documents, metadata, content, skillMetadata);
-                }
+                candidate = _candidateFactory.CreateCandidate(candidateRecord, candidateId);
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException($"Error processing candidate: {ex.Message}", ex);
+                Console.WriteLine(string.Format(CandidateLoadErrorMessage, ex.Message));
+                continue;
             }
+
+            candidateCount++;
+
+            var candidateMetadata = _metadataBuilder.BuildCandidateMetadata(
+                candidate: candidate.CandidateRecord,
+                candidateId: candidate.CandidateId,
+                englishLevel: candidate.GeneralInfo?.EnglishLevel ?? UnknownValue,
+                englishLevelNum: EnglishLevelToNum(candidate.GeneralInfo?.EnglishLevel)
+            );
+
+            foreach (var block in candidate.ToTextBlocks())
+            {
+                AddChunks(documents, metadata, block, candidateMetadata);
+            }
+
+            var skillDocuments = _skillDocumentBuilder.BuildSkillDocuments(
+                candidate: candidate.CandidateRecord,
+                candidateId: candidate.CandidateId,
+                seniorityLevel: candidate.GeneralInfo?.SeniorityLevel?.ToString() ?? UnknownValue,
+                yearsExperience: candidate.GeneralInfo?.YearsExperience ?? 0
+            );
+
+            foreach (var (content, skillMetadata) in skillDocuments)
+            {
+                AddChunks(documents, metadata, content, skillMetadata);
+            }
+        }
+
+        // Load instruction pairs
+        var instructionPairs = await _instructionPairsService.GetInstructionPairsAsync(ct: ct);
+        foreach (var (text, pairMetadata) in instructionPairs)
+        {
+            AddChunks(documents, metadata, text, pairMetadata);
         }
 
         // Load LLM instructions
         var llmInstructions = await _resourceLoader.LoadLlmInstructionRecordsAsync(ct);
         foreach (var instruction in llmInstructions)
         {
-            var content = $"{LlmPrefix} Instruction: {instruction.Instruction}\nInput:\n{JsonSerializer.Serialize(instruction.Input)}\nOutput:\n{JsonSerializer.Serialize(instruction.Output)}";
+            var content = $"{LlmPrefix} Instruction: {instruction.Instruction}\nInput:\n{ToJson(instruction.Input)}\nOutput:\n{ToJson(instruction.Output)}";
             AddChunks(documents, metadata, content, new Dictionary<string, object>
             {
                 [_metadataConfig.FieldType] = _metadataConfig.TypeLlmInstruction,
@@ -113,20 +131,9 @@ public sealed class BuildIndexUseCase
             });
         }
 
-        // Load instruction pairs
-        var instructionPairs = await _instructionPairsService.GetInstructionPairsAsync(ct: ct);
-        foreach (var (text, meta) in instructionPairs)
-        {
-            var instructionMetadata = new Dictionary<string, object>(meta)
-            {
-                [_metadataConfig.FieldType] = InstructionPairType
-            };
-            AddChunks(documents, metadata, text, instructionMetadata);
-        }
-
         if (documents.Count == 0)
         {
-            return new IndexInfo(0, 0, 0, ProviderSemanticKernel);
+            return new IndexInfo(0, 0, 0, _provider);
         }
 
         // Generate embeddings
@@ -146,12 +153,14 @@ public sealed class BuildIndexUseCase
         var totalPoints = await _vectorStore.CountAsync(_collection, ct);
 
         return new IndexInfo(
-            Candidates: candidateRecords.Length,
+            Candidates: candidateCount,
             Chunks: documents.Count,
             Points: totalPoints,
-            Provider: ProviderSemanticKernel
+            Provider: _provider
         );
     }
+
+    private static string ToJson(object value) => JsonSerializer.Serialize(value, InstructionJsonOptions);
 
     private void AddChunks(
         List<string> documents,

@@ -12,6 +12,7 @@ public sealed record VectorMetadataConfig
     public string FieldRelevantYears { get; init; } = "relevant_years";
     public string FieldMainIndustry { get; init; } = "main_industry";
     public string FieldPrimarySkills { get; init; } = "primary_skills";
+    public string FieldPrepared { get; init; } = "prepared";
     public string FieldSkillName { get; init; } = "skill_name";
     public string FieldSkillLevel { get; init; } = "skill_level";
 

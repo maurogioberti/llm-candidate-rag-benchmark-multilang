@@ -27,6 +27,16 @@ public sealed class InMemoryVectorStore : IVectorStore
         await collection.EnsureCollectionExistsAsync(ct);
     }
 
+    public async Task RecreateCollectionAsync(string name, CancellationToken ct = default)
+    {
+        if (_collections.TryRemove(name, out var existing))
+        {
+            await existing.EnsureCollectionDeletedAsync(ct);
+        }
+
+        await EnsureCollectionAsync(name, ct);
+    }
+
     public async Task UpsertAsync(string collection, IEnumerable<(string Id, float[] Vector, string Document, Dictionary<string, object> Metadata)> items, CancellationToken ct = default)
     {
         if (!_collections.TryGetValue(collection, out var coll))

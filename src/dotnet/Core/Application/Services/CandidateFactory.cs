@@ -355,31 +355,17 @@ public sealed class CandidateFactory : ICandidateFactory
 
         return new Scores
         {
-            OverallScore = GetDoubleValue(data, "OverallScore"),
-            TechnicalScore = GetDoubleValue(data, "TechnicalScore"),
-            ExperienceScore = GetDoubleValue(data, "ExperienceScore"),
-            LanguageScore = GetDoubleValue(data, "LanguageScore"),
-            CulturalFitScore = GetDoubleValue(data, "CulturalFitScore"),
-            OverallFitLevel = ParseOverallFitLevel(GetStringValue(data, "OverallFitLevel"))
+            GeneralScore = GetDoubleValue(data, "GeneralScore"),
+            ATSCompatibility = GetDoubleValue(data, "ATSCompatibility"),
+            ClarityScore = GetDoubleValue(data, "ClarityScore"),
+            FormattingScore = GetDoubleValue(data, "FormattingScore"),
+            KeywordDensity = GetDoubleValue(data, "KeywordDensity"),
+            EnglishProficiency = GetDoubleValue(data, "EnglishProficiency"),
+            SeniorityMatch = GetDoubleValue(data, "SeniorityMatch"),
+            SkillCoverage = GetDoubleValue(data, "SkillCoverage"),
+            AchievementsQuantification = GetDoubleValue(data, "AchievementsQuantification"),
+            SoftSkillsCoverage = GetDoubleValue(data, "SoftSkillsCoverage")
         };
-    }
-
-    private OverallFitLevel? ParseOverallFitLevel(string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-            return null;
-        
-        if (Enum.TryParse<OverallFitLevel>(value, true, out var result))
-            return result;
-        
-        var enumValues = Enum.GetValues<OverallFitLevel>();
-        foreach (var enumValue in enumValues)
-        {
-            if (string.Equals(value, enumValue.ToString(), StringComparison.OrdinalIgnoreCase))
-                return enumValue;
-        }
-        
-        return null;
     }
 
     private Relevance? ParseRelevance(Dictionary<string, object>? data)

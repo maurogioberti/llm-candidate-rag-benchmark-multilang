@@ -55,8 +55,11 @@ public class Candidate
             blocks.Add($"DerivedKeywords: {string.Join(Separator, derivedKeywords.OrderBy(k => k))}");
         }
         
-        blocks.Add(JsonSerializer.Serialize(Raw, new JsonSerializerOptions { WriteIndented = false }));
-        
+        if (!string.IsNullOrWhiteSpace(CleanedResumeText))
+        {
+            blocks.Add(CleanedResumeText);
+        }
+
         return blocks.ToArray();
     }
 

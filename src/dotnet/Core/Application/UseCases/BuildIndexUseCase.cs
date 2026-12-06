@@ -18,12 +18,15 @@ public sealed class BuildIndexUseCase
     private readonly VectorMetadataConfig _metadataConfig;
     private readonly VectorMetadataBuilder _metadataBuilder;
     private readonly SkillDocumentBuilder _skillDocumentBuilder;
+    private readonly RecursiveTextSplitter _textSplitter = new(ChunkSize, ChunkOverlap);
 
     private const string LlmPrefix = "[LLMInstruction]";
     private const string ProviderSemanticKernel = "Semantic Kernel";
     private const string PreparedKey = "prepared";
     private const string RowIdKey = "_row_id";
     private const string InstructionPairType = "instruction_pair";
+    private const int ChunkSize = 600;
+    private const int ChunkOverlap = 60;
 
     public BuildIndexUseCase(
         IEmbeddingsClient embeddingsClient,
@@ -77,8 +80,7 @@ public sealed class BuildIndexUseCase
 
                 foreach (var block in textBlocks)
                 {
-                    documents.Add(block);
-                    metadata.Add(enrichedMetadata);
+                    AddChunks(documents, metadata, block, enrichedMetadata);
                 }
                 
                 var skillDocuments = _skillDocumentBuilder.BuildSkillDocuments(
@@ -90,8 +92,7 @@ public sealed class BuildIndexUseCase
                 
                 foreach (var (content, skillMetadata) in skillDocuments)
                 {
-                    documents.Add(content);
-                    metadata.Add(skillMetadata);
+                    AddChunks(documents, metadata, content, skillMetadata);
                 }
             }
             catch (Exception ex)
@@ -105,8 +106,7 @@ public sealed class BuildIndexUseCase
         foreach (var instruction in llmInstructions)
         {
             var content = $"{LlmPrefix} Instruction: {instruction.Instruction}\nInput:\n{JsonSerializer.Serialize(instruction.Input)}\nOutput:\n{JsonSerializer.Serialize(instruction.Output)}";
-            documents.Add(content);
-            metadata.Add(new Dictionary<string, object>
+            AddChunks(documents, metadata, content, new Dictionary<string, object>
             {
                 [_metadataConfig.FieldType] = _metadataConfig.TypeLlmInstruction,
                 [RowIdKey] = instruction.RowId
@@ -117,12 +117,11 @@ public sealed class BuildIndexUseCase
         var instructionPairs = await _instructionPairsService.GetInstructionPairsAsync(ct: ct);
         foreach (var (text, meta) in instructionPairs)
         {
-            documents.Add(text);
             var instructionMetadata = new Dictionary<string, object>(meta)
             {
                 [_metadataConfig.FieldType] = InstructionPairType
             };
-            metadata.Add(instructionMetadata);
+            AddChunks(documents, metadata, text, instructionMetadata);
         }
 
         if (documents.Count == 0)
@@ -152,6 +151,19 @@ public sealed class BuildIndexUseCase
             Points: totalPoints,
             Provider: ProviderSemanticKernel
         );
+    }
+
+    private void AddChunks(
+        List<string> documents,
+        List<Dictionary<string, object>> metadata,
+        string text,
+        Dictionary<string, object> chunkMetadata)
+    {
+        foreach (var chunk in _textSplitter.Split(text))
+        {
+            documents.Add(chunk);
+            metadata.Add(chunkMetadata);
+        }
     }
 
     private static int EnglishLevelToNum(string? level)

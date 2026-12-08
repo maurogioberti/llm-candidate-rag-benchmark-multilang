@@ -1,23 +1,14 @@
-from typing import Protocol, List, Dict, Any
-from langchain_core.documents import Document
+from typing import Protocol, List, Dict, Any, Optional
 
 
 class VectorStore(Protocol):
-    def add_documents(self, documents: List[Document]) -> List[str]:
+    def search(
+        self,
+        query_embedding: List[float],
+        limit: int = 6,
+        filter_metadata: Optional[Dict[str, Any]] = None
+    ) -> List[tuple[str, Dict[str, Any], float]]:
         ...
-    
-    def similarity_search(
-        self, 
-        query: str, 
-        k: int = 4,
-        filter: Dict[str, Any] = None
-    ) -> List[Document]:
-        ...
-    
-    def similarity_search_with_score(
-        self, 
-        query: str, 
-        k: int = 4,
-        filter: Dict[str, Any] = None
-    ) -> List[tuple[Document, float]]:
+
+    def count(self) -> int:
         ...

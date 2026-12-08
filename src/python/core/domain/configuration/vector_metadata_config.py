@@ -14,6 +14,7 @@ class VectorMetadataConfig:
     FIELD_RELEVANT_YEARS: str = "relevant_years"
     FIELD_MAIN_INDUSTRY: str = "main_industry"
     FIELD_PRIMARY_SKILLS: str = "primary_skills"
+    FIELD_PREPARED: str = "prepared"
     FIELD_SKILL_NAME: str = "skill_name"
     FIELD_SKILL_LEVEL: str = "skill_level"
 

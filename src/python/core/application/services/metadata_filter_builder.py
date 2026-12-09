@@ -37,7 +37,7 @@ class MetadataFilterBuilder:
             if seniority_filters:
                 filters.extend(seniority_filters)
         
-        if parsed_query.min_years_experience:
+        if parsed_query.min_years_experience is not None:
             years_filter = self._build_years_filter(parsed_query.min_years_experience)
             if years_filter:
                 filters.append(years_filter)
@@ -77,7 +77,7 @@ class MetadataFilterBuilder:
             ):
                 return False
         
-        if parsed_query.min_years_experience:
+        if parsed_query.min_years_experience is not None:
             candidate_years = candidate.metadata.get(self._years_experience_field, 0)
             if not isinstance(candidate_years, (int, float)) or candidate_years < parsed_query.min_years_experience:
                 return False

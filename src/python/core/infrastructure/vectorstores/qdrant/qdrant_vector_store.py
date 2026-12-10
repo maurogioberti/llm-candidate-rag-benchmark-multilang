@@ -21,7 +21,7 @@ class QdrantVectorStore:
     def index_documents(self, docs: List[Document]) -> Dict[str, Any]:
         from .qdrant_rest import QdrantREST
         from .qdrant_utils import index_documents_with_qdrant
-        from ...embeddings.huggingface.embedding_client import load_embeddings
+        from ...embeddings.http_embeddings_client import load_embeddings
 
         qdrant = QdrantREST()
         embeddings = load_embeddings()

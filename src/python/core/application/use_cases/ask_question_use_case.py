@@ -163,23 +163,6 @@ class AskQuestionUseCase:
                 ))
         return sources
     
-    def _build_context(self, search_results: List) -> str:
-        context_parts = []
-        for document, metadata, score in search_results:
-            context_parts.append(document)
-        return CONTEXT_SEPARATOR.join(context_parts)
-    
-    def _extract_sources(self, search_results: List) -> List[ChatSource]:
-        sources = []
-        for document, metadata, score in search_results:
-            sources.append(ChatSource(
-                candidate_id=metadata.get(METADATA_CONFIG.FIELD_CANDIDATE_ID, UNKNOWN_VALUE),
-                section=metadata.get(METADATA_CONFIG.FIELD_TYPE, UNKNOWN_VALUE),
-                content=document[:DEFAULT_CONTENT_LIMIT] + CONTENT_SUFFIX if len(document) > DEFAULT_CONTENT_LIMIT else document,
-                score=score
-            ))
-        return sources
-    
     def _get_system_prompt(self) -> str:
         return load_prompt(CHAT_SYSTEM_FILE)
     

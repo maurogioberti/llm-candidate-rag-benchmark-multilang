@@ -1,4 +1,4 @@
-from ...embeddings.huggingface.embedding_client import load_embeddings
+from ...embeddings.http_embeddings_client import load_embeddings
 from ...vector_store import chroma_from_documents, chroma_from_existing
 
 

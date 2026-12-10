@@ -1,7 +1,6 @@
 using Rag.Candidates.Core.Domain.Configuration;
 using Rag.Candidates.Core.Domain.Entities;
 using Rag.Candidates.Core.Domain.Enums;
-using Microsoft.SemanticKernel.Memory;
 
 namespace Rag.Candidates.Core.Application.Services;
 

@@ -2,7 +2,7 @@ python_api: # LangChain Framework
   host: "0.0.0.0"     # FastAPI bind address
   port: 8000          # FastAPI port
 
-dotnet_api: # Semantic Kernel Framework
+dotnet_api: # Microsoft.Extensions.AI
   urls: "http://localhost:5000"  # Minimal API URL + Port
 
 embeddings_service: # Shared embeddings server used by both APIs (HuggingFaceEmbeddings)
@@ -12,7 +12,7 @@ embeddings_service: # Shared embeddings server used by both APIs (HuggingFaceEmb
   instruction_file: "embeddings.jsonl"
 
 vector_storage: # Vector Storage Configuration to use with both APIs
-  type: "native"                  # qdrant: common for both apis | native: sk=vector_storage;lc=chroma
+  type: "native"                  # qdrant: common for both apis | native: dotnet=in-memory; python=chroma
   collection_name: "candidates"
 
 llm_provider: # LLM Provider Configuration to use with both APIs

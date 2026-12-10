@@ -21,7 +21,7 @@ namespace Rag.Candidates.Api.Extensions;
 public static class ServiceCollectionExtensions
 {
     public const string SwaggerVersion = "v1";
-    public const string SwaggerTitle = "Candidate RAG (Semantic Kernel)";
+    public const string SwaggerTitle = "Candidate RAG (Microsoft.Extensions.AI)";
     public const string SwaggerApiVersion = "1.0.0";
     
     private const string HealthCheckName = "self";

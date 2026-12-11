@@ -1,6 +1,6 @@
 # Benchmark Suite: .NET vs Python Chatbot Comparison
 
-This benchmark suite compares performance and quality of two chatbot implementations for CV processing: .NET with Semantic Kernel vs Python with LangChain.
+This benchmark suite compares performance and quality of two chatbot implementations for CV processing: .NET with Microsoft.Extensions.AI vs Python with LangChain.
 
 ## Structure
 

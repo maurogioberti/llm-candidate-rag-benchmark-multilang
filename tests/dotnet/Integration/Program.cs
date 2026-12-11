@@ -1,11 +1,17 @@
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using Rag.Candidates.Core.Application.UseCases;
 using Rag.Candidates.Core.Application.Services;
 using Rag.Candidates.Core.Application.DTOs;
 using Rag.Candidates.Core.Application.Configuration;
 using Rag.Candidates.Core.Application.Interfaces;
+using Rag.Candidates.Core.Domain.Entities;
 using Rag.Candidates.Core.Infrastructure.Embeddings;
+using Rag.Candidates.Core.Infrastructure.Llm.Adapters;
+using Rag.Candidates.Core.Infrastructure.Llm.Chats;
+using Rag.Candidates.Core.Infrastructure.Llm.Factories;
 using Rag.Candidates.Core.Infrastructure.VectorStores.Native;
 using Rag.Candidates.Core.Infrastructure.Shared;
 using Rag.Candidates.Core.Domain.Configuration;
@@ -43,12 +49,25 @@ services.AddSingleton<IInstructionPairsService, InstructionPairsService>();
 services.AddSingleton<ICandidateFactory, CandidateFactory>();
 services.AddSingleton<ISchemaValidationService, SchemaValidationService>();
 
-services.AddSingleton<ILlmClient>(sp =>
+services.AddLogging();
+services.AddHttpClient(nameof(OllamaChatClient), client =>
 {
-    var llmSettings = sp.GetRequiredService<LlmProviderSettings>();
-    var factory = sp.GetRequiredService<IHttpClientFactory>();
-    return new Rag.Candidates.Core.Infrastructure.Llm.Providers.OllamaLlmClient(factory, llmSettings);
+    if (settings.LlmProvider.Ollama?.BaseUrl != null)
+        client.BaseAddress = new Uri(settings.LlmProvider.Ollama.BaseUrl);
+    client.Timeout = TimeSpan.FromMinutes(5);
 });
+services.AddHttpClient(nameof(OpenAIChatClient), client =>
+{
+    if (settings.LlmProvider.OpenAi?.BaseUrl != null)
+        client.BaseAddress = new Uri(settings.LlmProvider.OpenAi.BaseUrl);
+});
+
+services.AddSingleton<IChatClient>(sp =>
+    ChatClientFactory.CreateChatClient(sp.GetRequiredService<IHttpClientFactory>(), settings.LlmProvider));
+services.AddSingleton<IStructuredLlmClient<LlmJustificationSchema>>(sp =>
+    new StructuredChatClientAdapter<LlmJustificationSchema>(
+        sp.GetRequiredService<IChatClient>(),
+        sp.GetRequiredService<ILogger<StructuredChatClientAdapter<LlmJustificationSchema>>>()));
 
 services.AddSingleton<BuildIndexUseCase>();
 services.AddSingleton<AskQuestionUseCase>();

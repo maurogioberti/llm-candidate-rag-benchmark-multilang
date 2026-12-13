@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**Purpose:** Compare RAG (Retrieval-Augmented Generation) implementations across two different tech stacks — Python (LangChain) and C# (.NET Semantic Kernel) — in a candidate matching/recruitment workflow.
+**Purpose:** Compare RAG (Retrieval-Augmented Generation) implementations across two different tech stacks — Python (LangChain) and C# (.NET with Microsoft.Extensions.AI) — in a candidate matching/recruitment workflow.
 
 **Core Hypothesis:** Two parallel implementations using identical business logic should produce comparable results. This project validates architectural parity, performance characteristics, and output quality across languages.
 
@@ -21,7 +21,7 @@
 - **Endpoint:** `POST /chat` with `{"question": "..."}` payload
 - **Output:** `{"answer": "..."}` (structured candidate matching response)
 
-#### C# API (Semantic Kernel)
+#### C# API (Microsoft.Extensions.AI)
 - **Framework:** ASP.NET Minimal APIs
 - **.NET Version:** 10
 - **RAG Engine:** Microsoft.Extensions.AI (MEAI)
@@ -221,7 +221,7 @@ cd ui && npx vite --port 3000
                    │                      │
         ┌──────────▼────────┐   ┌────────▼──────────┐
         │  Python API       │   │   .NET API        │
-        │  (LangChain)      │   │ (Semantic Kernel) │
+        │  (LangChain)      │   │ (MEAI)            │
         │  :8000            │   │ :5000             │
         └───────┬──────────┘   └────────┬──────────┘
                 │                       │

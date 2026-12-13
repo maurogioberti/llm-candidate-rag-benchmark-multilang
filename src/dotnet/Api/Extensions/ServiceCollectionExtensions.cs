@@ -1,6 +1,6 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Rag.Candidates.Core.Application.UseCases;
 using Rag.Candidates.Core.Application.Configuration;
 using Rag.Candidates.Core.Application.Interfaces;
@@ -21,7 +21,7 @@ namespace Rag.Candidates.Api.Extensions;
 public static class ServiceCollectionExtensions
 {
     public const string SwaggerVersion = "v1";
-    public const string SwaggerTitle = "Candidate RAG (Semantic Kernel)";
+    public const string SwaggerTitle = "Candidate RAG (Microsoft.Extensions.AI)";
     public const string SwaggerApiVersion = "1.0.0";
     
     private const string HealthCheckName = "self";

@@ -69,6 +69,7 @@ Configuration via `config/common.yaml` or environment variables (env vars overri
 | `PYTHON_URL` | `http://localhost:8000` | Python API endpoint |
 | `JUDGE_PROVIDER` | `ollama` | Judge type: `heuristic`, `openai`, or `ollama` |
 | `JUDGE_RUNS` | `1` | **Number of judge evaluations per prompt (for statistical analysis)** |
+| `ASK_ORDER` | `dotnet_first` | Which API gets each question first: `dotnet_first`, `python_first`, or `alternate` |
 | `OPENAI_API_KEY` | None | OpenAI API key (required for `openai` provider) |
 | `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model to use |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama service URL |

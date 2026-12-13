@@ -19,7 +19,11 @@ public sealed class OllamaLlmClient : BaseLlmClient
         {
             model = Settings.Model,
             messages = messages.Select(m => new { role = m.Role, content = m.Content }),
-            temperature = DefaultTemperature,
+            options = new
+            {
+                temperature = DefaultTemperature,
+                num_ctx = Settings.Ollama?.NumCtx ?? OllamaSettings.DefaultNumCtx
+            },
             stream = false
         };
     }

@@ -23,6 +23,7 @@ public sealed class QdrantVectorStore : IVectorStore
 
     private const string CollectionsPathTemplate = "/collections/{0}";
     private const string PointsPathTemplate = "/collections/{0}/points";
+    private const string UpsertPointsPathTemplate = "/collections/{0}/points?wait=true";
     private const string PointsSearchPathTemplate = "/collections/{0}/points/search";
     private const string DeletePointsPathTemplate = "/collections/{0}/points/delete";
 
@@ -79,6 +80,17 @@ public sealed class QdrantVectorStore : IVectorStore
         _logger?.LogInformation(CreatedCollectionLog, name, VectorSize, DistanceMetric);
     }
 
+    public async Task RecreateCollectionAsync(string name, CancellationToken ct = default)
+    {
+        var delete = await _http.DeleteAsync(string.Format(CollectionsPathTemplate, Uri.EscapeDataString(name)), ct);
+        if (delete.StatusCode != HttpStatusCode.NotFound)
+        {
+            delete.EnsureSuccessStatusCode();
+        }
+
+        await EnsureCollectionAsync(name, ct);
+    }
+
     public async Task UpsertAsync(
         string collection,
         IEnumerable<(string Id, float[] Vector, string Document, Dictionary<string, object> Metadata)> items,
@@ -94,7 +106,7 @@ public sealed class QdrantVectorStore : IVectorStore
         var body = new UpsertRequest { Points = points };
 
         var resp = await _http.PutAsJsonAsync(
-            string.Format(PointsPathTemplate, Uri.EscapeDataString(collection)),
+            string.Format(UpsertPointsPathTemplate, Uri.EscapeDataString(collection)),
             body, JsonOpts, ct);
 
         var content = await resp.Content.ReadAsStringAsync(ct);
@@ -206,7 +218,7 @@ public sealed class QdrantVectorStore : IVectorStore
     {
         using var md5 = System.Security.Cryptography.MD5.Create();
         var hash = md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes(input));
-        var g = new Guid(hash);
+        var g = new Guid(hash, bigEndian: true);
         return g.ToString();
     }
 

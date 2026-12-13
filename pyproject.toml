@@ -1,32 +1,31 @@
 [project]
 name = "llm-candidate-rag-benchmark-multilang"
 version = "0.1.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
-  "fastapi>=0.115.0",
-  "uvicorn[standard]>=0.30.0",
-  "python-dotenv>=1.0.1",
-  "pydantic>=2.7.0",
-  "dataclasses-json>=0.6.7",
+  "fastapi==0.165.0",
+  "uvicorn[standard]==0.55.0",
+  "pydantic==2.14.4",
+  "dataclasses-json==0.6.7",
 
-  "langchain>=0.2.11",
-  "langchain-community>=0.2.10",
-  "langchain-openai>=0.1.17",
-  "langchain-text-splitters>=0.2.2",
-  "langchain-huggingface>=0.0.3",
-  "langchain-chroma>=0.1.4",
-  "langchain-ollama>=0.1.1",
+  "langchain==1.5.2",
+  "langchain-openai==1.8.5",
+  "langchain-text-splitters==1.2.0",
+  "langchain-huggingface==1.3.0",
+  "langchain-chroma==1.2.0",
+  "langchain-ollama==1.2.0",
 
-  "chromadb>=0.5.3",
-  "faiss-cpu>=1.8.0.post1",
+  "chromadb==1.5.9",
 
-  "sentence-transformers>=3.0.1",
-  "torch>=2.1.0",
+  "sentence-transformers==6.3.0",
+  "transformers==5.25.1",
+  "torch==2.15.0",
 
-  "httpx>=0.27.0",
-  "requests>=2.31.0",
-  "pytest>=8.2.0",
-  "pyyaml>=6.0.1",
+  "httpx==0.29.0",
+  "requests==2.34.2",
+  "pytest==9.2.0",
+  "pyyaml==6.0.4",
+  "jsonschema==4.25.1",
 ]
 
 [tool.pytest.ini_options]

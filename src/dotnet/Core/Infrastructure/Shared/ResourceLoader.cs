@@ -16,6 +16,7 @@ public sealed class ResourceLoader : IResourceLoader
 
     private const string JsonFileSearchPattern = "*.json";
     private const char NewLineChar = '\n';
+    private const string PromptLineEnding = "\n";
     private const string PromptFileNotFoundMessage = "Prompt file not found: {0}";
 
     public ResourceLoader(DataSettings dataSettings)
@@ -33,7 +34,8 @@ public sealed class ResourceLoader : IResourceLoader
             throw new FileNotFoundException(string.Format(PromptFileNotFoundMessage, promptsPath));
         }
 
-        return await File.ReadAllTextAsync(promptsPath, ct);
+        var prompt = await File.ReadAllTextAsync(promptsPath, ct);
+        return prompt.ReplaceLineEndings(PromptLineEnding);
     }
 
     public async Task<string[]> LoadCandidateRecordsAsync(CancellationToken ct = default)
@@ -46,7 +48,8 @@ public sealed class ResourceLoader : IResourceLoader
             return Array.Empty<string>();
         }
 
-        var jsonFiles = Directory.GetFiles(inputPath, JsonFileSearchPattern);
+        var jsonFiles = Directory.GetFiles(inputPath, JsonFileSearchPattern)
+            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase);
         var records = new List<string>();
 
         foreach (var file in jsonFiles)
@@ -69,7 +72,7 @@ public sealed class ResourceLoader : IResourceLoader
         }
 
         var content = await File.ReadAllTextAsync(instructionsPath, ct);
-        var lines = content.Split(NewLineChar, StringSplitOptions.RemoveEmptyEntries);
+        var lines = content.Split(NewLineChar);
         var records = new List<LlmInstructionRecord>();
 
         for (var i = 0; i < lines.Length; i++)

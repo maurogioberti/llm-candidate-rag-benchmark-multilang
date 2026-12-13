@@ -26,6 +26,6 @@ public sealed class TechnologyMatcher
             }
         }
 
-        return technologies.OrderBy(t => t).ToArray();
+        return technologies.OrderBy(t => t, StringComparer.Ordinal).ToArray();
     }
 }

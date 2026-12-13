@@ -11,7 +11,9 @@ from core.application.use_cases.ask_question_use_case import AskQuestionUseCase
 from core.application.use_cases.build_vector_index_use_case import build_index
 from core.infrastructure.embeddings.http_embeddings_client import HttpEmbeddingsClient
 from core.infrastructure.shared.vector_provider_factory import VectorProviderFactory
-from core.infrastructure.llm.openai.llm_client import OpenAILlmClient
+from core.infrastructure.llm.llm_factory import create_llm_client
+from core.infrastructure.llm.adapters.structured_chat_adapter import StructuredChatAdapter
+from core.domain.entities.llm_justification_schema import LlmJustificationSchema
 from core.infrastructure.shared.config_loader import get_config
 
 TEST_QUERY_JAVA = "who is the best candidate for java?"
@@ -24,9 +26,9 @@ print(f"Indexed {info['chunks']} chunks\n")
 cfg = get_config()
 embeddings_client = HttpEmbeddingsClient(base_url=cfg.get_embeddings_base_url())
 vector_store = VectorProviderFactory.create_provider()
-llm_client = OpenAILlmClient()
+structured_llm_client = StructuredChatAdapter(create_llm_client(), LlmJustificationSchema)
 
-use_case = AskQuestionUseCase(embeddings_client, vector_store, llm_client)
+use_case = AskQuestionUseCase(embeddings_client, vector_store, structured_llm_client)
 
 print(f"Testing query: '{TEST_QUERY_JAVA}'")
 request = ChatRequestDto(question=TEST_QUERY_JAVA)

@@ -103,7 +103,7 @@ A FastAPI microservice that provides text embeddings using HuggingFace transform
 
 ### Prerequisites
 
-- Python 3.10 or newer. The project metadata declares `requires-python = ">=3.10"`.
+- Python 3.11 or newer. The project metadata declares `requires-python = ">=3.11"`.
 - .NET SDK 10.0 or newer, required only for the .NET API.
 - Docker Desktop, required for Qdrant and Ollama.
 - K6, required only for performance benchmarks.
@@ -124,7 +124,7 @@ cd llm-candidate-rag-benchmark-multilang
 
 #### 2. Install Homebrew Python
 
-macOS may include an older system Python, such as Python 3.9. That is fine as long as this project uses a Python virtual environment created with Python 3.10 or newer.
+macOS may include an older system Python, such as Python 3.9. That is fine as long as this project uses a Python virtual environment created with Python 3.11 or newer.
 
 Use an explicit Homebrew interpreter when creating the virtual environment:
 
@@ -199,7 +199,7 @@ brew install k6
 Use PowerShell from the repository root.
 
 ```powershell
-py -3.10 -m venv .venv
+py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 python --version
 where python
@@ -443,6 +443,28 @@ If the configured model is missing, pull it:
 ```bash
 docker exec -it ollama ollama pull llama3:8b
 ```
+
+## Parity and Known Differences
+
+Both APIs are meant to run the same pipeline, so that a difference in the benchmark comes from the stack and not from the data each one reads.
+
+**What is the same on both sides**
+
+- **Index**: both indexers produce the same chunks from `data/input/` and `data/instructions/`, with the same ids, text, metadata and vectors. The collection is rebuilt on every index.
+- **Retrieval and ranking**: query parsing, metadata filters, candidate aggregation and ranking weights are ported one to one.
+- **Prompt**: for the same question both APIs send the same system and human messages to the LLM, with `vector_storage.type` set to `native` or to `qdrant`.
+- **HTTP contract**: `POST /chat` and `POST /index` take and return the same JSON, including the error body.
+
+**What is still different**
+
+- **Native vector store**: Python uses Chroma, persisted on disk, with its default L2 distance. .NET uses an in-memory store with cosine similarity. Vectors are normalized, so the order of the results is the same, but `sources[].score` is a distance in Python and a similarity in .NET. With `qdrant` both read the same collection.
+- **LLM transport**: Python calls Ollama through LangChain and streams the response. .NET uses its own HTTP client with `stream=false` and a five minute timeout.
+- **Structured output**: both validate the JSON answer and retry once. The .NET validation is more lenient: property names are case-insensitive and a null justification is accepted.
+- **OpenAI provider**: the benchmark runs on Ollama. The OpenAI path is not at parity; the .NET client does not send the API key.
+- **Health and validation**: the body of `GET /health` differs and .NET also exposes `/health/ready` and `/health/live`. A malformed request returns 422 from FastAPI and its own error from ASP.NET.
+- **`english_min` filter**: it targets a metadata key that neither indexer writes, and each API builds it with a different operator.
+- **Prompt templates**: Python fills the placeholders in one pass and .NET replaces them one after another. The result only differs if a candidate text contains a placeholder.
+- **Malformed instruction lines**: a line of `llm.jsonl` that is not valid JSON stops the Python indexer and is skipped by the .NET one.
 
 ## Development Philosophy
 

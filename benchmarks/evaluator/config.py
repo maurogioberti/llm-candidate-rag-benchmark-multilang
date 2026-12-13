@@ -12,9 +12,15 @@ FILE_ENCODING = "utf-8"
 DEFAULT_DOTNET_URL = "http://localhost:5000"
 DEFAULT_PYTHON_PORT = 8000
 DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434"
+DEFAULT_OLLAMA_NUM_CTX = 8192
 DEFAULT_JUDGE_PROVIDER = "ollama"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 DEFAULT_JUDGE_RUNS = 3
+ASK_ORDER_DOTNET_FIRST = "dotnet_first"
+ASK_ORDER_PYTHON_FIRST = "python_first"
+ASK_ORDER_ALTERNATE = "alternate"
+ASK_ORDERS = (ASK_ORDER_DOTNET_FIRST, ASK_ORDER_PYTHON_FIRST, ASK_ORDER_ALTERNATE)
+DEFAULT_ASK_ORDER = ASK_ORDER_DOTNET_FIRST
 DEFAULT_TEMPERATURE = 0.0
 DEFAULT_TIE_TOLERANCE = 0.01
 DEFAULT_HEURISTIC_TIE_TOLERANCE = 0.25
@@ -49,7 +55,9 @@ class EvaluatorConfig:
     score_decimals: int = DEFAULT_SCORE_DECIMALS
     std_dev_decimals: int = DEFAULT_STD_DEV_DECIMALS
     agreement_decimals: int = DEFAULT_AGREEMENT_DECIMALS
-    
+    ollama_num_ctx: int = DEFAULT_OLLAMA_NUM_CTX
+    ask_order: str = DEFAULT_ASK_ORDER
+
     @classmethod
     def from_yaml(cls, common_path: Path = CONFIG_COMMON_PATH, eval_path: Path = CONFIG_EVAL_PATH) -> "EvaluatorConfig":
         if not common_path.exists():
@@ -100,6 +108,11 @@ class EvaluatorConfig:
             or judge_cfg.get("runs", DEFAULT_JUDGE_RUNS)
         ))
         
+        ask_order = (
+            os.getenv("ASK_ORDER")
+            or judge_cfg.get("ask_order", DEFAULT_ASK_ORDER)
+        ).lower()
+
         temperature = float(judge_cfg.get("temperature", DEFAULT_TEMPERATURE))
         tie_tolerance = float(scoring_cfg.get("tie_tolerance", DEFAULT_TIE_TOLERANCE))
         heuristic_tie_tolerance = float(scoring_cfg.get("heuristic_tie_tolerance", DEFAULT_HEURISTIC_TIE_TOLERANCE))
@@ -121,6 +134,7 @@ class EvaluatorConfig:
             openai_api_key=openai_cfg.get("api_key") or os.getenv("OPENAI_API_KEY"),
             ollama_host=ollama_cfg.get("base_url", DEFAULT_OLLAMA_BASE_URL),
             ollama_model=llm_provider_cfg.get("model", ""),
+            ollama_num_ctx=int(ollama_cfg.get("num_ctx", DEFAULT_OLLAMA_NUM_CTX)),
             judge_runs=judge_runs,
             temperature=temperature,
             tie_tolerance=tie_tolerance,
@@ -133,6 +147,7 @@ class EvaluatorConfig:
             score_decimals=score_decimals,
             std_dev_decimals=std_dev_decimals,
             agreement_decimals=agreement_decimals,
+            ask_order=ask_order,
         )
     
     @classmethod
@@ -159,6 +174,7 @@ class EvaluatorConfig:
             score_decimals=DEFAULT_SCORE_DECIMALS,
             std_dev_decimals=DEFAULT_STD_DEV_DECIMALS,
             agreement_decimals=DEFAULT_AGREEMENT_DECIMALS,
+            ask_order=os.getenv("ASK_ORDER", DEFAULT_ASK_ORDER).lower(),
         )
     
     def is_openai_available(self) -> bool:
@@ -207,6 +223,9 @@ class EvaluatorConfig:
         
         if self.judge_runs < 1:
             raise ValueError(f"judge_runs must be >= 1, got: {self.judge_runs}")
+
+        if self.ask_order not in ASK_ORDERS:
+            raise ValueError(f"ask_order must be one of {', '.join(ASK_ORDERS)}, got: {self.ask_order}")
         
         if self.min_successful_runs < 0:
             raise ValueError(f"min_successful_runs must be >= 0, got: {self.min_successful_runs}")

@@ -4,12 +4,19 @@ namespace Rag.Candidates.Core.Application.Configuration;
 
 public static class PathHelper
 {
+    private const string ConfigDirectory = "config";
+    private const string CommonYamlFile = "common.yaml";
+
     public static string GetBaseDirectory()
     {
-        var currentDirectory = Directory.GetCurrentDirectory();
-        var directory = new DirectoryInfo(currentDirectory);
-        directory = directory.Parent?.Parent;
-        return directory?.FullName!;
+        var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, ConfigDirectory, CommonYamlFile)))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName
+            ?? throw new DirectoryNotFoundException($"No {ConfigDirectory}/{CommonYamlFile} found above {Directory.GetCurrentDirectory()}");
     }
 
     public static string CleanRelativePath(string path)

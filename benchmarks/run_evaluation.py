@@ -5,7 +5,7 @@ LLM Judge Evaluator Entry Point
 Configuration:
     config/common.yaml      - System topology (API URLs, LLM connections)
     config/evaluation.yaml  - Methodology (judge runs, temperature, tolerance)
-    ENV variables           - Override layer (JUDGE_PROVIDER, JUDGE_RUNS, etc.)
+    ENV variables           - Override layer (JUDGE_PROVIDER, JUDGE_RUNS, ASK_ORDER, etc.)
 
 Precedence: ENV > evaluation.yaml > common.yaml > defaults
 """
@@ -36,6 +36,7 @@ def _print_header(config: EvaluatorConfig) -> None:
     print(f"Python URL:     {config.python_url}")
     print(f"Judge Provider: {config.judge_provider}")
     print(f"Judge Runs:     {config.judge_runs}")
+    print(f"Ask Order:      {config.ask_order}")
     print(f"Temperature:    {config.temperature}")
     _print_provider_info(config)
     print("=" * SEPARATOR_WIDTH)

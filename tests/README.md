@@ -36,9 +36,9 @@ Design principles:
 
 ### Prerequisites
 
-1. **Python environment** - Python 3.10+ with dependencies installed (`pip install -e .`)
+1. **Python environment** - Python 3.11+ with dependencies installed (`pip install -e .`)
 2. **Running services** - Embeddings service and vector database must be running
-3. **.NET SDK** - .NET 8.0+ SDK installed
+3. **.NET SDK** - .NET 10 SDK installed
 4. **APIs running** (for parity tests) - Both Python and .NET APIs must be accessible
 
 ### Python Tests

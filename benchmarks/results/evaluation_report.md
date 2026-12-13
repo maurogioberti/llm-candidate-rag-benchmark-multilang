@@ -3,13 +3,14 @@
 ## Summary
 - Total prompts evaluated: 10
 - Judge runs per prompt: 3
-- .NET wins: 2 (20.0%)
-- Python wins: 4 (40.0%)
-- Ties: 4 (40.0%)
+- Ask order: dotnet_first
+- .NET wins: 0 (0.0%)
+- Python wins: 1 (10.0%)
+- Ties: 9 (90.0%)
 
 ## Average Scores
-- .NET: 3.97/10
-- Python: 5.03/10
+- .NET: 5.10/10
+- Python: 5.60/10
 
 ## Multi-Run Statistics
 - Average agreement: 100.0%
@@ -21,14 +22,15 @@
 **Question:** Who is the best candidate for a senior .NET position with microservices experience?
 
 **Scores:**
-- .NET: 2.0/10
+- .NET: 9.0/10
 - Python: 9.0/10
-- **Winner:** PYTHON
+- **Winner:** TIE
+- Asked first: dotnet
 - .NET std dev: ±0.00
 - Python std dev: ±0.00
 - Agreement: 100.0%
 
-**Judge Comment:** The .NET response is inaccurate and does not provide any relevant information, while the Python response provides a clear and justified ranking of the best candidate for the senior .NET position with microservices experience.
+**Judge Comment:** Both responses are excellent, providing accurate and relevant information about the candidate's experience and qualifications. The justification for the ranking is clear and logical. The only difference is that the .NET response is slightly more detailed, but the Python response is still very strong. Therefore, it's a tie between the two.
 
 ---
 
@@ -37,13 +39,14 @@
 
 **Scores:**
 - .NET: 9.0/10
-- Python: 2.33/10
-- **Winner:** DOTNET
+- Python: 9.0/10
+- **Winner:** TIE
+- Asked first: dotnet
 - .NET std dev: ±0.00
-- Python std dev: ±0.58
+- Python std dev: ±0.00
 - Agreement: 100.0%
 
-**Judge Comment:** The .NET response accurately and comprehensively answers the question, providing specific details about Mauro Gioberti's fintech experience and justifying his selection. In contrast, the Python response is completely unrelated to the query and does not provide any relevant information. Therefore, the .NET response is significantly more accurate, complete, clear, and actionable than the Python response.
+**Judge Comment:** Both responses are excellent, providing accurate and relevant information about Mauro Gioberti's fintech experience. The justification is clear and easy to understand, and the ranking is logical and justified. The only difference is the programming language, which does not affect the accuracy or relevance of the response.
 
 ---
 
@@ -51,14 +54,15 @@
 **Question:** Give me a ranking of women with senior profiles in Data Science
 
 **Scores:**
-- .NET: 0.67/10
-- Python: 5.67/10
+- .NET: 2.0/10
+- Python: 7.0/10
 - **Winner:** PYTHON
-- .NET std dev: ±1.15
-- Python std dev: ±1.15
+- Asked first: dotnet
+- .NET std dev: ±0.00
+- Python std dev: ±0.00
 - Agreement: 100.0%
 
-**Judge Comment:** The .NET response is not accurate as it claims no candidates are found, but actually there are other profiles available that do match the criteria. The Python response is acceptable because it correctly identifies Mauro Gioberti as a candidate who does not meet the senior profile in Data Science and being a woman criteria.
+**Judge Comment:** The .NET response is inaccurate and irrelevant, as it does not match the user query requirements. The Python response is good, providing a logical and justified ranking. Although it does not explicitly mention Data Science, the candidate's experience and skills demonstrate a strong understanding of data processing and analysis.
 
 ---
 
@@ -66,14 +70,15 @@
 **Question:** Which candidates have cloud certifications (AWS, Azure, GCP)?
 
 **Scores:**
-- .NET: 2.67/10
-- Python: 2.67/10
+- .NET: 3.0/10
+- Python: 3.0/10
 - **Winner:** TIE
-- .NET std dev: ±0.58
-- Python std dev: ±0.58
+- Asked first: dotnet
+- .NET std dev: ±0.00
+- Python std dev: ±0.00
 - Agreement: 100.0%
 
-**Judge Comment:** Both responses accurately state that no candidates were found matching the specified criteria, but neither provides any further information or explanation. The responses are clear and easy to understand, but lack actionable insights for HR.
+**Judge Comment:** Both responses are accurate and relevant, but incomplete. They only report that no candidates were found, without providing any additional information. The responses do not provide actionable information for HR, and the ranking quality is not evaluated as the responses are identical.
 
 ---
 
@@ -81,14 +86,15 @@
 **Question:** Who has the best English level and international experience?
 
 **Scores:**
-- .NET: 2.0/10
+- .NET: 9.0/10
 - Python: 9.0/10
-- **Winner:** PYTHON
+- **Winner:** TIE
+- Asked first: dotnet
 - .NET std dev: ±0.00
 - Python std dev: ±0.00
 - Agreement: 100.0%
 
-**Judge Comment:** The .NET response is inaccurate and does not provide any relevant information, whereas the Python response is accurate and provides all expected criteria, including justification for the selected candidate. The ranking quality is also good as it clearly states the reasons why Donaldo Oruci is the best match.
+**Judge Comment:** Both responses are excellent, providing accurate and relevant information about Mauro Gioberti's English level and international experience. The justification for the selection is clear and well-supported. The only difference is the minor detail that the responses are identical, which makes it a tie.
 
 ---
 
@@ -96,14 +102,15 @@
 **Question:** What are the top 3 candidates for a Data Science position with Python?
 
 **Scores:**
-- .NET: 2.0/10
-- Python: 2.0/10
+- .NET: 0.0/10
+- Python: 0.0/10
 - **Winner:** TIE
+- Asked first: dotnet
 - .NET std dev: ±0.00
 - Python std dev: ±0.00
 - Agreement: 100.0%
 
-**Judge Comment:** Both .NET and Python responses are inaccurate and do not provide any relevant information about candidates for the Data Science position. They only state that no candidates were found, which is not helpful or actionable for HR.
+**Judge Comment:** Both .NET and Python responses are inaccurate and do not provide any candidates for the Data Science position with Python. Therefore, it is a tie.
 
 ---
 
@@ -114,11 +121,12 @@
 - .NET: 3.0/10
 - Python: 3.0/10
 - **Winner:** TIE
+- Asked first: dotnet
 - .NET std dev: ±0.00
 - Python std dev: ±0.00
 - Agreement: 100.0%
 
-**Judge Comment:** Both responses are similar and do not provide actionable information for HR. They simply state that no candidates were found matching the specified criteria without providing any additional context or suggestions for improvement.
+**Judge Comment:** Both responses are inaccurate and incomplete, as they only state that no candidates were found without providing any further information. A more detailed response would be expected, such as the number of candidates reviewed or the specific skills required for the migration project.
 
 ---
 
@@ -127,13 +135,14 @@
 
 **Scores:**
 - .NET: 9.0/10
-- Python: 6.33/10
-- **Winner:** DOTNET
+- Python: 9.0/10
+- **Winner:** TIE
+- Asked first: dotnet
 - .NET std dev: ±0.00
-- Python std dev: ±0.58
+- Python std dev: ±0.00
 - Agreement: 100.0%
 
-**Judge Comment:** The .NET response provides clear and detailed information about Jan-Claudiu Crisan's experience working in startups, handling dynamic environments, and his skills as a Java backend developer. The justification is well-structured and provides specific examples of his work. In contrast, the Python response only mentions Donaldo Oruci's experience working in startups as a Team Leader at AIESEC, but lacks concrete details about his technical skills or experience with dynamic environments. While the .NET response is slightly more detailed, it still provides actionable information for HR.
+**Judge Comment:** Both responses are excellent, providing accurate and relevant information about Mauro Gioberti's experience and skills. The justification is clear and easy to understand, and the ranking is logical and justified. The only difference is the programming language mentioned, which is not relevant to the question. Therefore, it's a tie between the two responses.
 
 ---
 
@@ -141,14 +150,15 @@
 **Question:** Who can lead a technical team of 5-8 developers?
 
 **Scores:**
-- .NET: 2.33/10
-- Python: 2.33/10
+- .NET: 0.0/10
+- Python: 0.0/10
 - **Winner:** TIE
-- .NET std dev: ±0.58
-- Python std dev: ±0.58
+- Asked first: dotnet
+- .NET std dev: ±0.00
+- Python std dev: ±0.00
 - Agreement: 100.0%
 
-**Judge Comment:** Both .NET and Python responses are very poor as they do not provide any information or candidate suggestions, but rather simply state that no candidates were found. A more comprehensive response would be expected to provide some insight or guidance for the HR team.
+**Judge Comment:** Both responses are inaccurate and do not provide any information about who can lead a technical team of 5-8 developers. The responses simply state that no candidates were found matching the specified criteria.
 
 ---
 
@@ -157,12 +167,13 @@
 
 **Scores:**
 - .NET: 7.0/10
-- Python: 8.0/10
-- **Winner:** PYTHON
+- Python: 7.0/10
+- **Winner:** TIE
+- Asked first: dotnet
 - .NET std dev: ±0.00
 - Python std dev: ±0.00
 - Agreement: 100.0%
 
-**Judge Comment:** The .NET response is accurate and relevant, but lacks completeness as it only mentions one skill set. The Python response includes all expected criteria (accuracy and relevance) with a clear justification. Although the dotnet response is good, the python response stands out for its clarity and actionability.
+**Judge Comment:** Both responses accurately identify Mauro Gioberti as the candidate with successful remote work experience, citing his cloud proficiency and CI/CD automation experience. The responses are clear and easy to understand, providing actionable information for HR. The ranking quality is logical and justified, as both responses rank Mauro Gioberti as the top candidate. The only area for improvement is the lack of additional context or details to further support the response.
 
 ---

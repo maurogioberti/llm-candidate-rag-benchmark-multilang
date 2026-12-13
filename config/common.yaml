@@ -2,7 +2,7 @@ python_api: # LangChain Framework
   host: "0.0.0.0"     # FastAPI bind address
   port: 8000          # FastAPI port
 
-dotnet_api: # Semantic Kernel Framework
+dotnet_api: # Microsoft.Extensions.AI
   urls: "http://localhost:5000"  # Minimal API URL + Port
 
 embeddings_service: # Shared embeddings server used by both APIs (HuggingFaceEmbeddings)
@@ -12,7 +12,7 @@ embeddings_service: # Shared embeddings server used by both APIs (HuggingFaceEmb
   instruction_file: "embeddings.jsonl"
 
 vector_storage: # Vector Storage Configuration to use with both APIs
-  type: "native"                  # qdrant: common for both apis | native: sk=vector_storage;lc=chroma
+  type: "native"                  # qdrant: common for both apis | native: dotnet=in-memory; python=chroma
   collection_name: "candidates"
 
 llm_provider: # LLM Provider Configuration to use with both APIs
@@ -20,6 +20,7 @@ llm_provider: # LLM Provider Configuration to use with both APIs
   model: "llama3:8b"   # OpenAI: gpt-4, gpt-3.5-turbo | Ollama: llama3:8b, gpt-oss, deepseek-r1:7b
   ollama:
     base_url: "http://localhost:11434"
+    num_ctx: 8192                 # context window in tokens for both APIs and the judge; Ollama silently truncates longer prompts
   openai: # Supported by both APIs. Prefer open models for local setup/benchmarking
     api_key: ""                   # prefer env var OPENAI_API_KEY
     base_url: ""                  # prefer env var OPENAI_BASE_URL

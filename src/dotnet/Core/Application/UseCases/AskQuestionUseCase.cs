@@ -106,7 +106,7 @@ public sealed class AskQuestionUseCase
         var systemPrompt = await GetSystemPrompt(ct);
         var humanPrompt = await GetHumanPrompt(context, request.Question, ct);
 
-        var chatContext = new ChatContext(systemPrompt, humanPrompt, context);
+        var chatContext = new ChatContext(systemPrompt, humanPrompt);
         var llmJustification = await _structuredLlmClient.GenerateStructuredAsync(chatContext, ct);
         
         var parsedResponse = BuildFinalResponse(llmJustification, rankedCandidates);
@@ -212,32 +212,6 @@ public sealed class AskQuestionUseCase
             }
         }
         return sources.ToArray();
-    }
-
-    private static string BuildContext((string Document, Dictionary<string, object> Metadata, float Score)[] searchResults)
-    {
-        var contextParts = searchResults.Select(result => result.Document);
-        return string.Join(ContextSeparator, contextParts);
-    }
-
-    private ChatSource[] ExtractSources((string Document, Dictionary<string, object> Metadata, float Score)[] searchResults)
-    {
-        return searchResults.Select(result =>
-        {
-            var candidateId = result.Metadata.TryGetValue(_metadataConfig.FieldCandidateId, out var id) ? id.ToString() ?? UnknownValue : UnknownValue;
-            var section = result.Metadata.TryGetValue(_metadataConfig.FieldType, out var type) ? type.ToString() ?? UnknownValue : UnknownValue;
-            var content = result.Document.Length > DefaultContentLimit 
-                ? result.Document[..DefaultContentLimit] + ContentSuffix 
-                : result.Document;
-
-            return new ChatSource
-            {
-                CandidateId = candidateId,
-                Section = section,
-                Content = content,
-                Score = result.Score
-            };
-        }).ToArray();
     }
 
     private async Task<string> GetSystemPrompt(CancellationToken ct)

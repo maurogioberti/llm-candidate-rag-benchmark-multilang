@@ -8,43 +8,65 @@ public static class ChatEndpoints
 {
     private const string IndexEndpoint = "/index";
     private const string ChatEndpoint = "/chat";
+    private const string ErrorPrefix = "LLM/Index error: ";
 
     public static void MapChatEndpoints(this WebApplication app)
     {
-        app.MapPost(IndexEndpoint, async (BuildIndexUseCase buildIndex, ILoggerFactory lf) =>
+        app.MapPost(IndexEndpoint, async (BuildIndexUseCase buildIndex) =>
         {
-            var result = await buildIndex.ExecuteAsync();
-
-            var response = new IndexedResponse(new IndexedData(
-                Candidates: result.Candidates.ToString(), 
-                Chunks: result.Chunks.ToString()
-            ));
-
-            return Results.Json(response);
-        });
-
-        app.MapPost(ChatEndpoint, async (ChatRequest req, AskQuestionUseCase askQuestion, ILoggerFactory lf) =>
-        {
-            var request = new Core.Application.DTOs.ChatRequestDto
+            try
             {
-                Question = req.Question,
-                Filters = req.Filters != null ? new Core.Application.DTOs.ChatFilters
-                {
-                    Prepared = req.Filters.Prepared,
-                    EnglishMin = req.Filters.EnglishMin,
-                    CandidateIds = req.Filters.CandidateIds
-                } : null
-            };
+                var result = await buildIndex.ExecuteAsync();
 
-            var result = await askQuestion.ExecuteAsync(request);
+                var response = new IndexedResponse(new IndexedData(
+                    Candidates: result.Candidates,
+                    Chunks: result.Chunks,
+                    Points: result.Points,
+                    Provider: result.Provider
+                ));
 
-            var response = new ChatResponse(
-                Answer: result.Answer,
-                Sources: result.Sources,
-                Metadata: result.Metadata
-            );
-
-            return Results.Json(response);
+                return Results.Json(response);
+            }
+            catch (Exception ex)
+            {
+                return ErrorResult(ex, StatusCodes.Status500InternalServerError);
+            }
         });
+
+        app.MapPost(ChatEndpoint, async (ChatRequest req, AskQuestionUseCase askQuestion) =>
+        {
+            try
+            {
+                var request = new Core.Application.DTOs.ChatRequestDto
+                {
+                    Question = req.Question,
+                    Filters = req.Filters != null ? new Core.Application.DTOs.ChatFilters
+                    {
+                        Prepared = req.Filters.Prepared,
+                        EnglishMin = req.Filters.EnglishMin,
+                        CandidateIds = req.Filters.CandidateIds
+                    } : null
+                };
+
+                var result = await askQuestion.ExecuteAsync(request);
+
+                var response = new ChatResponse(
+                    Answer: result.Answer,
+                    Sources: result.Sources,
+                    Metadata: result.Metadata
+                );
+
+                return Results.Json(response);
+            }
+            catch (Exception ex)
+            {
+                return ErrorResult(ex, StatusCodes.Status502BadGateway);
+            }
+        });
+    }
+
+    private static IResult ErrorResult(Exception ex, int statusCode)
+    {
+        return Results.Json(new { detail = $"{ErrorPrefix}{ex.Message}" }, statusCode: statusCode);
     }
 }

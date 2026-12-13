@@ -1,4 +1,5 @@
-import json
+import hashlib
+import uuid
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 import httpx
 from ...shared.config_loader import get_config
@@ -12,13 +13,14 @@ DEFAULT_HNSW_M = 16
 COLLECTION_ENDPOINT = "/collections"
 POINTS_ENDPOINT = "/points"
 SEARCH_ENDPOINT = "/search"
-EXTERNAL_ID_KEY = "external_id"
+DOCUMENT_KEY = "document"
 VECTOR_KEY = "vector"
 PAYLOAD_KEY = "payload"
 POINTS_KEY = "points"
 RESULT_KEY = "result"
 POINTS_COUNT_KEY = "points_count"
 MAX_COUNT = 2**31 - 1
+WAIT_PARAMS = {"wait": "true"}
 SINGLE_CONDITION_COUNT = 1
 MULTIPLE_CONDITIONS_THRESHOLD = 1
 
@@ -49,42 +51,36 @@ class QdrantREST:
         r = self.http.put(f"{COLLECTION_ENDPOINT}/{name}", json=payload)
         r.raise_for_status()
 
+    def recreate_collection(self, name: str, size: int = DEFAULT_SIZE, distance: str = DEFAULT_DISTANCE) -> None:
+        r = self.http.delete(f"{COLLECTION_ENDPOINT}/{name}")
+        if r.status_code != 404:
+            r.raise_for_status()
+        self.ensure_collection(name, size=size, distance=distance)
+
     def upsert_points(
         self,
         collection: str,
         points: Iterable[Tuple[str, List[float], str, Dict[str, Any]]],
-        determinist_uuid=True,
     ) -> None:
-        def to_uuid_deterministic(s: str) -> str:
-            import hashlib, uuid
-            h = hashlib.md5(s.encode("utf-8")).digest()
-            return str(uuid.UUID(bytes=h))
-
         mapped = []
         for (pid, vec, document, metadata) in points:
-            qid = pid
-            try:
-                import uuid
-                uuid.UUID(pid)
-            except Exception:
-                if determinist_uuid:
-                    qid = to_uuid_deterministic(pid)
-                else:
-                    qid = None
-                    metadata = dict(metadata or {})
-                    metadata[EXTERNAL_ID_KEY] = pid
-
-            payload = {"document": document}
+            payload = {DOCUMENT_KEY: document}
             if metadata:
                 payload.update(metadata)
 
-            mapped.append({"id": qid, VECTOR_KEY: vec, PAYLOAD_KEY: payload} if qid else
-                          {VECTOR_KEY: vec, PAYLOAD_KEY: payload})
+            mapped.append({"id": self._to_point_id(pid), VECTOR_KEY: vec, PAYLOAD_KEY: payload})
 
         body = {POINTS_KEY: mapped}
-        r = self.http.put(f"{COLLECTION_ENDPOINT}/{collection}{POINTS_ENDPOINT}", json=body)
+        r = self.http.put(f"{COLLECTION_ENDPOINT}/{collection}{POINTS_ENDPOINT}", params=WAIT_PARAMS, json=body)
         if r.status_code >= 400:
             raise RuntimeError(f"Qdrant upsert error: {r.status_code} {r.text}")
+
+    @staticmethod
+    def _to_point_id(pid: str) -> str:
+        try:
+            return str(uuid.UUID(pid))
+        except ValueError:
+            return str(uuid.UUID(bytes=hashlib.md5(pid.encode("utf-8")).digest()))
 
     def _convert_filter_to_qdrant(self, filter_dict: Dict[str, Any]) -> Dict[str, Any]:
         if "$and" in filter_dict and isinstance(filter_dict["$and"], list):

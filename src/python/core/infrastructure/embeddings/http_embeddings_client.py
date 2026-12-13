@@ -49,3 +49,9 @@ class HttpEmbeddingsClient:
         
         pairs_data = response.json()[RESPONSE_PAIRS_KEY]
         return [(pair[RESPONSE_TEXT_KEY], pair[RESPONSE_METADATA_KEY]) for pair in pairs_data]
+
+
+def load_embeddings() -> HttpEmbeddingsClient:
+    from ..shared.config_loader import get_config
+
+    return HttpEmbeddingsClient(base_url=get_config().get_embeddings_base_url())

@@ -22,6 +22,7 @@ CONFIG_DATA_INPUT = "input"
 CONFIG_DATA_EMBEDDINGS_INSTRUCTIONS = "embeddings_instructions"
 
 CONFIG_TYPE = "type"
+CONFIG_COLLECTION_NAME = "collection_name"
 
 CONFIG_QDRANT_URL = "url"
 
@@ -85,6 +86,10 @@ class AppConfig:
     def get_vector_storage_type(self) -> str:
         vs = self._config[CONFIG_VECTOR_STORAGE]
         return str(vs[CONFIG_TYPE]).strip().lower()
+
+    def get_collection_name(self) -> str:
+        vs = self._config[CONFIG_VECTOR_STORAGE]
+        return str(vs[CONFIG_COLLECTION_NAME]).strip()
 
     def get_qdrant_url(self) -> str:
         qd = self._config[CONFIG_QDRANT]

@@ -7,6 +7,7 @@ from abc import ABC, abstractmethod
 
 OPENAI_API_URL = "https://api.openai.com/v1/chat/completions"
 OLLAMA_GENERATE_ENDPOINT = "/api/generate"
+DEFAULT_OLLAMA_NUM_CTX = 8192
 
 EVALUATION_PROMPT_PATH = Path(__file__).parent.parent.parent / "data" / "prompts" / "evaluation_judge.md"
 
@@ -111,11 +112,12 @@ class OpenAIJudge(ScoringStrategy):
 
 
 class OllamaJudge(ScoringStrategy):
-    def __init__(self, host: str, model: str, temperature: float, timeout: float):
+    def __init__(self, host: str, model: str, temperature: float, timeout: float, num_ctx: int = DEFAULT_OLLAMA_NUM_CTX):
         self.host = host.rstrip("/")
         self.model = model
         self.temperature = temperature
         self.timeout = timeout
+        self.num_ctx = num_ctx
     
     async def evaluate(
         self,
@@ -132,7 +134,7 @@ class OllamaJudge(ScoringStrategy):
             payload = {
                 "model": self.model,
                 "prompt": prompt + "\n\nRespond ONLY with a valid JSON object.",
-                "temperature": self.temperature,
+                "options": {"temperature": self.temperature, "num_ctx": self.num_ctx},
                 "stream": False,
             }
             
@@ -239,12 +241,13 @@ class ScoringStrategyFactory:
         openai_api_key: str = None,
         openai_model: str = None,
         ollama_host: str = None,
-        ollama_model: str = None
+        ollama_model: str = None,
+        ollama_num_ctx: int = DEFAULT_OLLAMA_NUM_CTX
     ) -> ScoringStrategy:
         if provider == "openai" and openai_api_key:
             return OpenAIJudge(openai_api_key, openai_model, temperature, openai_timeout)
-        
+
         if provider == "ollama":
-            return OllamaJudge(ollama_host, ollama_model, temperature, ollama_timeout)
+            return OllamaJudge(ollama_host, ollama_model, temperature, ollama_timeout, ollama_num_ctx)
         
         return HeuristicJudge(heuristic_tie_tolerance)

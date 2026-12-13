@@ -4,7 +4,12 @@ namespace Rag.Candidates.Core.Domain.Entities;
 
 public class Candidate
 {
-    private const string Separator = ", ";
+    private const string SummaryPrefix = "Summary: ";
+    private const string StrengthsPrefix = "Strengths: ";
+    private const string AreasToImprovePrefix = "Areas to Improve: ";
+    private const string SkillsPrefix = "Skills: ";
+    private const string ItemSeparator = "; ";
+
     public required CandidateRecord CandidateRecord { get; set; }
     public required string CandidateId { get; set; }
     public required Dictionary<string, object> Raw { get; set; }
@@ -31,66 +36,52 @@ public class Candidate
     public string[] Tips => CandidateRecord.Tips ?? Array.Empty<string>();
     public string? CleanedResumeText => CandidateRecord.CleanedResumeText;
 
-    public bool Prepared => Scores?.OverallScore >= 60;
-
     public string[] ToTextBlocks()
     {
         var blocks = new List<string>();
-        
-        var titleHint = GetTitleHint();
-        var candidateSummary = $"[Candidate] {CandidateId} {titleHint}\nSummary:\n{CandidateRecord.Summary}";
-        blocks.Add(candidateSummary);
-        
-        if (CandidateRecord.SkillMatrix?.Length > 0)
-        {
-            var skillsSummary = string.Join(Separator, CandidateRecord.SkillMatrix
-                .Where(s => !string.IsNullOrEmpty(s.Name))
-                .Select(s => s.Name!));
-            blocks.Add($"Skills: {skillsSummary}");
-        }
-        
-        var derivedKeywords = GetDerivedKeywords();
-        if (derivedKeywords.Length > 0)
-        {
-            blocks.Add($"DerivedKeywords: {string.Join(Separator, derivedKeywords.OrderBy(k => k))}");
-        }
-        
-        blocks.Add(JsonSerializer.Serialize(Raw, new JsonSerializerOptions { WriteIndented = false }));
-        
-        return blocks.ToArray();
-    }
 
-    private string GetTitleHint()
-    {
-        if (GeneralInfo?.TitleDetected != null)
-            return GeneralInfo.TitleDetected;
-        if (GeneralInfo?.TitlePredicted != null)
-            return GeneralInfo.TitlePredicted;
-        return string.Empty;
-    }
+        if (!string.IsNullOrEmpty(Summary))
+        {
+            blocks.Add($"{SummaryPrefix}{Summary}");
+        }
 
-    private string[] GetDerivedKeywords()
-    {
-        var keywords = new HashSet<string>();
-        
-        if (GeneralInfo?.TitleDetected != null)
-            keywords.Add(GeneralInfo.TitleDetected);
-        if (GeneralInfo?.TitlePredicted != null)
-            keywords.Add(GeneralInfo.TitlePredicted);
-        if (GeneralInfo?.MainIndustry != null)
-            keywords.Add(GeneralInfo.MainIndustry);
-        
+        if (!string.IsNullOrEmpty(CleanedResumeText))
+        {
+            blocks.Add(CleanedResumeText);
+        }
+
+        if (Strengths.Length > 0)
+        {
+            blocks.Add($"{StrengthsPrefix}{string.Join(ItemSeparator, Strengths)}");
+        }
+
+        if (AreasToImprove.Length > 0)
+        {
+            blocks.Add($"{AreasToImprovePrefix}{string.Join(ItemSeparator, AreasToImprove)}");
+        }
+
         if (SkillMatrix.Length > 0)
         {
-            foreach (var skill in SkillMatrix)
-            {
-                if (!string.IsNullOrEmpty(skill.Name))
-                    keywords.Add(skill.Name);
-                if (!string.IsNullOrEmpty(skill.Category))
-                    keywords.Add(skill.Category);
-            }
+            blocks.Add($"{SkillsPrefix}{string.Join(ItemSeparator, SkillMatrix.Select(DescribeSkill))}");
         }
-        
-        return keywords.ToArray();
+
+        return blocks.Where(block => !string.IsNullOrWhiteSpace(block)).ToArray();
+    }
+
+    private static string DescribeSkill(Skill skill)
+    {
+        var description = skill.Name ?? string.Empty;
+
+        if (!string.IsNullOrEmpty(skill.Level))
+        {
+            description += $" ({skill.Level})";
+        }
+
+        if (!string.IsNullOrEmpty(skill.Evidence))
+        {
+            description += $": {skill.Evidence}";
+        }
+
+        return description;
     }
 }

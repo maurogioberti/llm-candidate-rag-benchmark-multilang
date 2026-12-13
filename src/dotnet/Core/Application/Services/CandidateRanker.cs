@@ -2,6 +2,8 @@ using Rag.Candidates.Core.Application.DTOs;
 using Rag.Candidates.Core.Domain.Configuration;
 using Rag.Candidates.Core.Domain.Entities;
 using Rag.Candidates.Core.Domain.Enums;
+using System.Globalization;
+using System.Text.Json;
 
 namespace Rag.Candidates.Core.Application.Services;
 
@@ -28,6 +30,7 @@ public sealed class CandidateRanker
     
     private const double MaxNormalizedScore = 1.0;
     private const double MinNormalizedScore = 0.0;
+    private const char PrimarySkillsSeparator = ',';
     
     private readonly RankingWeights _weights;
     
@@ -93,20 +96,20 @@ public sealed class CandidateRanker
             return MaxNormalizedScore;
         }
         
-        if (!candidate.Metadata.TryGetValue("primary_skills", out var primarySkillsObj) ||
-            primarySkillsObj is not List<object> primarySkillsList)
+        // Primary skills are stored as a comma-separated string, the same shape Python writes
+        var primarySkillsStr = candidate.Metadata.TryGetValue("primary_skills", out var primarySkillsObj)
+            ? primarySkillsObj?.ToString()
+            : null;
+
+        if (string.IsNullOrEmpty(primarySkillsStr))
         {
             return MinNormalizedScore;
         }
-        
-        var primarySkills = primarySkillsList
-            .Select(s => s.ToString()?.ToLowerInvariant() ?? string.Empty)
+
+        var primarySkills = primarySkillsStr
+            .Split(PrimarySkillsSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(skill => skill.ToLowerInvariant())
             .ToList();
-        
-        if (primarySkills.Count == 0)
-        {
-            return MinNormalizedScore;
-        }
         
         var matchedCount = requiredTechnologies
             .Count(tech => primarySkills.Any(skill => 
@@ -124,8 +127,11 @@ public sealed class CandidateRanker
             return MaxNormalizedScore;
         }
         
-        if (!candidate.Metadata.TryGetValue("seniority_level", out var seniorityObj) ||
-            seniorityObj is not string seniorityStr)
+        var seniorityStr = candidate.Metadata.TryGetValue("seniority_level", out var seniorityObj)
+            ? seniorityObj?.ToString()
+            : null;
+
+        if (string.IsNullOrEmpty(seniorityStr))
         {
             return MinNormalizedScore;
         }
@@ -199,12 +205,7 @@ public sealed class CandidateRanker
             return MinNormalizedScore;
         }
         
-        var candidateYears = yearsObj switch
-        {
-            int intValue => intValue,
-            string strValue when int.TryParse(strValue, out var parsed) => parsed,
-            _ => (int?)null
-        };
+        var candidateYears = ToYears(yearsObj);
         
         if (candidateYears is null)
         {
@@ -220,5 +221,26 @@ public sealed class CandidateRanker
         const int maxExcessYears = 10;
         
         return Math.Min((double)excessYears / maxExcessYears, MaxNormalizedScore);
+    }
+
+    private static int? ToYears(object? value)
+    {
+        return value switch
+        {
+            null => null,
+            JsonElement { ValueKind: JsonValueKind.Number } element => (int)element.GetDouble(),
+            JsonElement { ValueKind: JsonValueKind.String } element when double.TryParse(
+                element.GetString(),
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var years) => (int)years,
+            JsonElement => null,
+            IConvertible convertible when double.TryParse(
+                convertible.ToString(CultureInfo.InvariantCulture),
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var years) => (int)years,
+            _ => null
+        };
     }
 }

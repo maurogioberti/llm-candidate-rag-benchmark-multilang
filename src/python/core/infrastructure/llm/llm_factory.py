@@ -21,6 +21,7 @@ from ..shared.config_loader import get_config
 PROVIDER_OLLAMA = "ollama"
 PROVIDER_OPENAI = "openai"
 DEFAULT_TEMPERATURE = 0.0
+DEFAULT_OLLAMA_NUM_CTX = 8192
 
 
 def create_llm_client() -> BaseChatModel:
@@ -41,11 +42,13 @@ def create_llm_client() -> BaseChatModel:
     model_name = llm_config["model"]
     
     if provider == PROVIDER_OLLAMA:
-        base_url = llm_config["ollama"]["base_url"]
+        ollama_config = llm_config["ollama"]
+        base_url = ollama_config["base_url"]
         return ChatOllama(
             model=model_name,
             base_url=base_url,
-            temperature=DEFAULT_TEMPERATURE
+            temperature=DEFAULT_TEMPERATURE,
+            num_ctx=int(ollama_config.get("num_ctx", DEFAULT_OLLAMA_NUM_CTX))
         )
     
     elif provider == PROVIDER_OPENAI:

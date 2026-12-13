@@ -1,6 +1,6 @@
 # Benchmark Suite: .NET vs Python Chatbot Comparison
 
-This benchmark suite compares performance and quality of two chatbot implementations for CV processing: .NET with Semantic Kernel vs Python with LangChain.
+This benchmark suite compares performance and quality of two chatbot implementations for CV processing: .NET with Microsoft.Extensions.AI vs Python with LangChain.
 
 ## Structure
 
@@ -131,10 +131,15 @@ pip install aiohttp asyncio
 | `PYTHON_URL` | `http://localhost:8000` | Python API endpoint |
 | `JUDGE_PROVIDER` | `ollama` | Judge type: `ollama`, `openai`, or `heuristic` |
 | `JUDGE_RUNS` | `1` | Number of judge runs per prompt (for statistical analysis) |
+| `ASK_ORDER` | `dotnet_first` | Which API gets each question first: `dotnet_first`, `python_first`, or `alternate` |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama server URL |
 | `OLLAMA_MODEL` | from `config/common.yaml` | Ollama model name (e.g., `llama3:8b`) |
 | `OPENAI_API_KEY` | - | OpenAI API key (required if `JUDGE_PROVIDER=openai`) |
 | `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model name |
+
+**Call order:**
+
+Each question is sent to one API and then to the other. With both pipelines aligned the two APIs send the same prompt, and with a local Ollama model at temperature 0 we still measured a different answer on the second call for one of the ten questions: the 0.50 point gap moved to whichever API was asked second. Run the evaluation with `ASK_ORDER=python_first` to check whether a gap follows the stack or the order, or with `ASK_ORDER=alternate` to switch on every question. The report and the JSON record who was asked first.
 
 **Output:**
 - Results saved to `benchmarks/results/`
@@ -190,15 +195,28 @@ See [`evaluator/README.md`](evaluator/README.md) for detailed documentation.
 - **7-8**: Good
 - **9-10**: Excellent
 
+## Reference Results
+
+### Quality
+
+Measured on 2026-12-13 with `llama3:8b` on Ollama as the answering model and as the judge: 10 prompts, 3 judge runs per prompt, temperature 0.
+
+| `vector_storage.type` | `ASK_ORDER` | .NET | Python | Ties | Same candidate | Same answer text | Report |
+|---|---|---|---|---|---|---|---|
+| `native` | `dotnet_first` | 5.10 | 5.60 | 9 of 10 | 10 of 10 | 9 of 10 | [evaluation_report.md](results/evaluation_report.md) |
+| `qdrant` | `dotnet_first` | 5.10 | 5.60 | 9 of 10 | 10 of 10 | 9 of 10 | [qdrant-dotnet-first.md](results/other-configurations/qdrant-dotnet-first.md) |
+| `native` | `python_first` | 5.60 | 5.10 | 9 of 10 | 10 of 10 | 9 of 10 | [native-python-first.md](results/other-configurations/native-python-first.md) |
+| `qdrant` | `python_first` | 5.60 | 5.10 | 9 of 10 | 10 of 10 | 9 of 10 | [qdrant-python-first.md](results/other-configurations/qdrant-python-first.md) |
+
+- Both stacks pick the same candidate for every question, with the native stores and with Qdrant.
+- The only question scored differently is `diversity-senior-women`, and the higher score goes to the API that is asked second (see "Call order" above).
+- Four of the ten questions return "No candidates found" on both stacks, so they count as ties.
+
 ## Expected Results
 
 ### Performance
 - **.NET**: Higher speed and stability
 - **Python**: More flexibility in responses
-
-### Quality
-- **.NET**: More concise and factual responses
-- **Python**: Richer and more detailed explanations
 
 ## Results Interpretation
 

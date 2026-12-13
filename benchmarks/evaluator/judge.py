@@ -8,7 +8,7 @@ import logging
 import traceback
 from datetime import datetime
 
-from .config import EvaluatorConfig
+from .config import EvaluatorConfig, ASK_ORDER_ALTERNATE, ASK_ORDER_PYTHON_FIRST
 from .http_client import ChatbotClient
 from .scoring import ScoringStrategyFactory, ScoringStrategy, determine_winner
 
@@ -44,7 +44,8 @@ class EvaluationResult:
     python_score_std: float = 0.0
     agreement_pct: float = 100.0
     run_details: List[RunDetail] = field(default_factory=list)
-    
+    asked_first: str = WINNER_DOTNET
+
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
@@ -72,7 +73,8 @@ class JudgeEvaluator:
             openai_api_key=self.config.openai_api_key,
             openai_model=self.config.openai_model,
             ollama_host=self.config.ollama_host,
-            ollama_model=self.config.ollama_model
+            ollama_model=self.config.ollama_model,
+            ollama_num_ctx=self.config.ollama_num_ctx
         )
     
     def _setup_logging(self) -> None:
@@ -107,8 +109,8 @@ class JudgeEvaluator:
         results = []
         
         async with httpx.AsyncClient(timeout=self.config.api_timeout) as client:
-            for prompt in self.prompts:
-                result = await self._evaluate_single_prompt(client, prompt)
+            for index, prompt in enumerate(self.prompts):
+                result = await self._evaluate_single_prompt(client, prompt, index)
                 results.append(result)
                 print(f"Evaluated: {prompt['id']} - Winner: {result.winner}")
         
@@ -117,14 +119,20 @@ class JudgeEvaluator:
     async def _evaluate_single_prompt(
         self,
         client: httpx.AsyncClient,
-        prompt: Dict[str, Any]
+        prompt: Dict[str, Any],
+        index: int = 0
     ) -> EvaluationResult:
         """Evaluate a single prompt with multiple judge runs."""
         question = prompt["question"]
         expected_criteria = prompt.get("expected_criteria", [])
-        
-        dotnet_response = await self.dotnet_client.ask_question(client, question)
-        python_response = await self.python_client.ask_question(client, question)
+
+        asked_first = self._asked_first(index)
+        if asked_first == WINNER_DOTNET:
+            dotnet_response = await self.dotnet_client.ask_question(client, question)
+            python_response = await self.python_client.ask_question(client, question)
+        else:
+            python_response = await self.python_client.ask_question(client, question)
+            dotnet_response = await self.dotnet_client.ask_question(client, question)
         
         run_details = []
         failed_runs = 0
@@ -166,6 +174,7 @@ class JudgeEvaluator:
         )
         
         if error_result is not None:
+            error_result.asked_first = asked_first
             return error_result
         
         aggregated = self._aggregate_runs(run_details, self.config.tie_tolerance)
@@ -183,8 +192,17 @@ class JudgeEvaluator:
             dotnet_score_std=aggregated["std_dotnet"],
             python_score_std=aggregated["std_python"],
             agreement_pct=aggregated["agreement_pct"],
-            run_details=run_details
+            run_details=run_details,
+            asked_first=asked_first
         )
+
+    def _asked_first(self, index: int) -> str:
+        """Which API gets the question first. The second call can be answered differently by a local LLM."""
+        if self.config.ask_order == ASK_ORDER_PYTHON_FIRST:
+            return WINNER_PYTHON
+        if self.config.ask_order == ASK_ORDER_ALTERNATE and index % 2 == 1:
+            return WINNER_PYTHON
+        return WINNER_DOTNET
     
     async def _execute_single_run(
         self,
@@ -341,6 +359,7 @@ class JudgeEvaluator:
         summary = f"""## Summary
 - Total prompts evaluated: {total}
 - Judge runs per prompt: {judge_runs}
+- Ask order: {self.config.ask_order}
 - .NET wins: {dotnet_wins} ({dotnet_wins/total*100:.1f}%)
 - Python wins: {python_wins} ({python_wins/total*100:.1f}%)
 - Ties: {ties} ({ties/total*100:.1f}%)
@@ -360,7 +379,8 @@ class JudgeEvaluator:
         for result in results:
             scores_section = f"""- .NET: {result.dotnet_score}/10
 - Python: {result.python_score}/10
-- **Winner:** {result.winner.upper()}"""
+- **Winner:** {result.winner.upper()}
+- Asked first: {result.asked_first}"""
             
             if result.judge_runs > 1:
                 scores_section += f"""\n- .NET std dev: ±{result.dotnet_score_std:.2f}

@@ -11,6 +11,7 @@ judge:
   provider: "ollama"          # ollama | openai | heuristic (overrides common.yaml llm_provider.provider for judging)
   runs: 3                     # Number of judge evaluations per prompt (minimum for statistical significance)
   temperature: 0              # MUST be 0 for deterministic, reproducible evaluation
+  ask_order: "dotnet_first"   # dotnet_first | python_first | alternate (which API gets each question first)
 
 scoring:
   tie_tolerance: 0.01         # Score difference <= tolerance → tie
